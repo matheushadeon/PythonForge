@@ -2,13 +2,18 @@ from flask import Blueprint, request
 from src.main import User, db
 from http import HTTPStatus
 from sqlalchemy import inspect
+from flask_jwt_extended import jwt_required, get_jwt_identity
 
 
 app = Blueprint("user", __name__, url_prefix="/users")
 
 def __create_user():
     data = request.json
-    user = User(username=data["username"])
+    user = User(
+        username=data["username"],
+        password=data["password"],
+        role_id=data["role_id"],
+    )
     db.session.add(user)
     db.session.commit()
     
@@ -18,19 +23,24 @@ def _list_users():
     return [
         {
             "id": user.id, 
-            "username": user.username
+            "username": user.username,
+            "role": {
+                "id": user.role.id,
+                "nome": user.role.name,
+            }    
         }
         for user in users
     ]
 
 
 @app.route("/", methods=["GET", "POST"])
+@jwt_required()
 def list_or_create_user():
     if request.method == "POST":
         __create_user()
         return {"message": "User created"}, HTTPStatus.CREATED
     else:
-        return {"users": _list_users()}
+        return {"identify": get_jwt_identity(),"users": _list_users()}
     
 @app.route("/<int:user_id>")
 def get_user(user_id):

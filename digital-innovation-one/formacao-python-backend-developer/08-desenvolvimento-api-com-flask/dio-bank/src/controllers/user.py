@@ -1,9 +1,10 @@
+from http import HTTPStatus
 from flask import Blueprint, request
 from src.main import User, db
 from http import HTTPStatus
 from sqlalchemy import inspect
 from flask_jwt_extended import jwt_required, get_jwt_identity
-
+from src.utils import requires_role
 
 app = Blueprint("user", __name__, url_prefix="/users")
 
@@ -35,12 +36,19 @@ def _list_users():
 
 @app.route("/", methods=["GET", "POST"])
 @jwt_required()
+@requires_role("admin")
 def list_or_create_user():
+    user_id = int(get_jwt_identity())
+    user = db.get_or_404(User, user_id)
+  
+    # if user.role.name != "admin":
+    #     return {"message": "User dont have acess!"}, HTTPStatus.FORBIDDEN
+    
     if request.method == "POST":
         __create_user()
         return {"message": "User created"}, HTTPStatus.CREATED
     else:
-        return {"identify": get_jwt_identity(),"users": _list_users()}
+        return {"users": _list_users()}
     
 @app.route("/<int:user_id>")
 def get_user(user_id):

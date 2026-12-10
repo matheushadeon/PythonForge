@@ -11,8 +11,15 @@ dependencies = [
     "flask-migrate",
     "flask-jwt-extended (>=4.7.4,<5.0.0)",
     "flask",
-    "six"
+    "six",
+    "pytest",
+    "black",
+    "isort"
 ]
+
+[pytest]
+addopts = ["-r", "-q"]
+testpaths = ["tests"]
 
 
 [build-system]
